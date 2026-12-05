@@ -2,7 +2,7 @@
 
 Yitzchak Shmalo, December 2026.
 
-DOI: pending
+DOI: [10.5281/zenodo.24856751](https://doi.org/10.5281/zenodo.24856751)
 
 In k-ary cuckoo hashing with windows of size l, each of cn objects receives k random intervals of l cells in a cyclic
 table of n cells, and each object is stored in one cell of one of its intervals, one object per cell. Walzer
