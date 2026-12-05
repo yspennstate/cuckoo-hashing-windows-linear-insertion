@@ -23,4 +23,4 @@ choices to Walzer's helper cycle and bin labels, and adds a charging step for ev
 
 ## License
 
-Text: CC BY 4.0. Code: MIT.
+CC BY 4.0.

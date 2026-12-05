@@ -68,9 +68,13 @@ orientation of $\Wh^n_{k,\ell,cn}$ or, equivalently, a placement of $cn$ objects
 hashing with windows of size $\ell$ can be constructed in time $O(C(\varepsilon)n)$ whp using the adapted LSA Algorithm
 explained below. Here, $C(\varepsilon)$ does not depend on $n$.}
 \end{quote}
+Walzer's dissertation states an expected-time form of the conjecture as part~2 of Empirical Claim~$\delta$~\cite[Section~12.1]{Wth}: for
+$c=\gamma_{k,\ell}-\varepsilon$, a placement ``can be constructed with the LSA algorithm'' of~\cite{Kh} ``in expected
+time $O(n\cdot f(\varepsilon))$ for some function $f$ not depending on $n$'', and its discussion of the algorithm says
+``We do not attempt a proof here''~\cite[Section~12.3]{Wth}.
 
-The ``adapted LSA Algorithm'' is Walzer's adaptation of the local search allocation algorithm of
-Khosla~\cite{Kh}, as cited in~\cite[Section~10]{W}. We quote Walzer's description in Section~\ref{sec:model} and state
+The ``adapted LSA Algorithm'' is Walzer's adaptation~\cite[Section~10]{W} of the local search allocation algorithm
+of Khosla~\cite{Kh}. We quote Walzer's description in Section~\ref{sec:model} and state
 it as Algorithm~\ref{alg:lsa}. We study Walzer's algorithm in the precise form of Algorithm~\ref{alg:lsa}.
 Remark~\ref{rem:exact} lists the points his description leaves open and shows how each is settled. We write $m=\lfloor cn\rfloor$ for the number of
 objects. Our main result proves the conjecture.
@@ -97,7 +101,7 @@ however ties are broken.
 
 The constant $C(\varepsilon)$ is very large. Walzer's experiments suggest that the expected number of evictions per
 insertion is bounded by a constant when the load is bounded away from the threshold~\cite[Section~10 and
-Figure~7]{W}. Theorem~\ref{thm:main} gives no bound for an individual insertion. The
+Figure~7]{W}. Theorem~\ref{thm:main} gives no bound for an individual insertion, and no bound on the expected total time. The
 second form of the conjecture, a placement of objects into cells, follows from the first. The conversion is the one
 in Walzer's proof of his Proposition~1, and it runs in linear time (Corollary~\ref{cor:cells}).
 
@@ -132,13 +136,20 @@ linear bound for every instance with spare capacity; we do not prove Walzer's qu
 instance that has a placement. He also suggested a plan: show that the running time is linear in the sum of the final labels,
 and that a related sum of distances is linear whp~\cite[Section~10]{W}. He expected this to be possible with Khosla's
 techniques~\cite[Section~10]{W}. He also explains the labels as lower bounds on the distance of a bin to the
-closest non-full bin~\cite[Section~10]{W}. Walzer attributes the local search allocation algorithm to
-Khosla~\cite{Kh}, with an improved analysis in~\cite{KA}, as cited in~\cite[Section~10]{W}. The earlier
-paper~\cite[Section~1]{Sh} describes the slot-label rule as introduced in~\cite[Algorithm~1]{KA}, and states
-that~\cite{KA} proves linear total time for tables of capacity one with $k\ge3$ independent choices, by an analysis
-that uses the independence of the choices. The two descriptions agree that~\cite{KA} contains the rule. They differ on
-its origin; neither~\cite{Kh} nor~\cite{KA} is available to us, and we follow Walzer in attributing the algorithm
-to~\cite{Kh}.
+closest non-full bin~\cite[Section~10]{W}. Khosla introduced the local search allocation rule in~\cite{Kh}. The paper~\cite{KA} of Khosla
+and Anand is the full version of~\cite{Kh}, and~\cite{Kh} is its extended abstract~\cite[footnote on p.~1]{KA}. In the
+rule~\cite[Section~2 and Algorithm~1]{KA}, each of $n$ locations holds at most one item and carries a label, initially
+$0$. An item goes to a location of least label among its $k$ choices. The label of that location becomes one more than
+the least label of the other $k-1$ choices. A previous occupant is kicked out and placed in the same way. The algorithm
+stops, reporting that no allocation exists, when the chosen label is at least $n-1$. The hypotheses
+of~\cite[Theorem~2]{KA} are: $k\ge3$; $\varepsilon>0$ is fixed; $m=(1-\varepsilon)c^*_kn$, where $c^*_k$ is the
+threshold of $k$-ary cuckoo hashing~\cite[Theorem~1]{KA}, so that this $\varepsilon$ is a relative gap; and each of the $m$ items chooses $k$ random locations,
+by $k$ random hash functions, in a table of $n$ locations. The theorem states that, with probability $1-O(n^{-1})$,
+the algorithm finds an allocation with at most one item per location in time $O(n)$. It also states that the expected
+running time is $O(n)$, whether or not an allocation exists. The earlier paper~\cite[Section~1]{Sh} says
+that~\cite[Algorithm~1 and Theorem~2]{KA} introduced this rule and proved linear total time for tables of capacity one
+with $k\ge3$ independent choices, by an analysis that uses the independence of the choices. The second part agrees
+with~\cite{KA}. The rule itself first appeared in~\cite{Kh}, of which~\cite{KA} is the full version.
 
 The method of Section~\ref{sec:spare} and of Lemmas~\ref{lem:inv} and~\ref{lem:levels} is that of the earlier paper~\cite{Sh}, which treats aligned
 buckets with two choices. There, a first moment bound excludes dense small sets~\cite[Lemma~2.2]{Sh}. Adding
@@ -147,12 +158,26 @@ sets of the slot labels then decay geometrically~\cite[Lemma~3.2]{Sh}. Our Lemma
 moment method, as does Walzer's proof of his Lemma~3.1~\cite[Section~7]{W}. It counts sets by their runs on the cycle,
 because the helper balls of the cycle are trapped too, and it has the threshold $(\ell-\frac12)|S|$ and the size bound
 $10^{-6}n$. Lemma~\ref{lem:large} is the argument of~\cite[Lemma~2.3]{Sh} for Walzer's hypergraph.
-Lemmas~\ref{lem:inv} and~\ref{lem:levels} are the analogues of~\cite[Lemmas~3.1 and~3.2]{Sh} for labels on bins. As
+Lemma~\ref{lem:inv} is the analogue, for labels on bins, of~\cite[inequality~(4) in the proof of Proposition~1]{KA}
+and of~\cite[Lemma~3.1]{Sh}. Lemma~\ref{lem:levels} is the analogue of~\cite[Lemma~3.2]{Sh} for labels on bins. As
 far as we know, the following are new: the charging of evictions that leave a label unchanged
 (Lemma~\ref{lem:charge}), with the first labels of new balls charged through a fixed placement
-(Theorem~\ref{thm:det}); the example of Remark~\ref{rem:exact}(3); and the resulting proof of Conjecture~1. We have
-not compared Section~\ref{sec:det} with the analyses of~\cite{Kh,KA}, which we know only through~\cite{W}
-and~\cite{Sh}; they may use similar ideas.
+(Theorem~\ref{thm:det}); the example of Remark~\ref{rem:exact}(3); and the resulting proof of Conjecture~1.
+
+The analysis of~\cite{KA} bounds the running time in another way. Every call of~\cite[Algorithm~1]{KA} raises the
+label of the chosen location by at least~$1$. So a location is chosen at most as often as its final label, and
+the total time is $O$ of the sum of the final labels~\cite[Section~2.1 and Lemma~1]{KA}. Each label is at most the
+distance of its location to the free locations~\cite[Proposition~1]{KA}. The proof uses the local invariant of
+Lemma~\ref{lem:inv}, in the form~\cite[inequality~(4)]{KA}; here the same invariant feeds the level-set bound and the
+charging lemma instead. The sum of these distances is $O(n)$ with
+probability $1-O(n^{-1})$, by structural and expansion properties of the random hypergraph~\cite[Section~2.2,
+Lemmas~2--4 and proof of Theorem~2]{KA}. In Walzer's algorithm an eviction can leave the label of its bin unchanged.
+So the number of evictions is not bounded by the sum of the labels in this way, and~\cite{KA} has no step for such
+evictions. Lemma~\ref{lem:charge} charges every eviction to the growth of the labels or to the labels first seen by
+new balls, and Theorem~\ref{thm:det} bounds the latter through a fixed placement. We bound the sum of the labels by
+the level sets of Lemma~\ref{lem:levels}, as in~\cite{Sh}, and not by distances. For locations that hold more than one
+item,~\cite[Section~3 and Algorithm~2]{KA} keeps the label of a location at~$0$ until it is full and evicts a random
+item; for this case~\cite{KA} reports experiments and states no theorem.
 
 \subsection*{Related work: aligned buckets with two choices}
 Bell and Kuszmaul~\cite{BK} study bucketized cuckoo hashing. There each object has two random buckets, and the
@@ -522,8 +547,10 @@ at most $\ell-\eta<\ell$ such balls. Labels are set in step (c), when the bin ho
 (Lemma~\ref{lem:count}). Evictions happen in step (b), when the bin holds $\ell+1$ balls.
 \end{proof}
 
-The next two lemmas are the analogues, for labels on bins, of~\cite[Lemmas~3.1(3) and~3.2]{Sh}, which concern
-labels on slots.
+The next two lemmas are analogues for labels on bins. Lemma~\ref{lem:inv} is the analogue of~\cite[inequality~(4)
+in the proof of Proposition~1]{KA} and of~\cite[Lemma~3.1(3)]{Sh}. That labels never decrease is noted
+in~\cite[Section~2.1]{KA}. Lemma~\ref{lem:levels} is the analogue of~\cite[Lemma~3.2]{Sh}. In~\cite{KA} the labels
+are on locations of capacity one, and in~\cite{Sh} they are on slots.
 
 \begin{lemma}[invariant]\label{lem:inv}
 Labels never decrease. At every moment, for every bin $v$ and every ball $x$ in $v$,
@@ -720,13 +747,14 @@ agent (OpenAI), working on a list of open problems, proposed Theorem~\ref{thm:ma
 Walzer's algorithm and the form of his theorem were checked when the paper was written. In December 2026 Claude Opus~5.5 agents (Anthropic) wrote
 the paper. The model, the threshold $\gamma_{k,\ell}$, the helper-ball representation, the adapted LSA algorithm, the
 conversion of orientations into placements and Conjecture~1 are due to Walzer~\cite{W}; the local search allocation
-algorithm is due to Khosla~\cite{Kh}, as cited in~\cite{W}. The related result for aligned buckets with two choices is
+algorithm is due to Khosla~\cite{Kh}, with the full version~\cite{KA} by Khosla and Anand. The related result for aligned buckets with two choices is
 due to Bell and Kuszmaul~\cite{BK}. The method of Section~\ref{sec:spare} and of Lemmas~\ref{lem:inv} and~\ref{lem:levels} (spare capacity by a
 first moment bound and by adding independent keys, and geometric decay of the label level sets) is that of the
-author's earlier paper~\cite{Sh} on aligned buckets with two choices. What is new is its adaptation to Walzer's helper
+author's earlier paper~\cite{Sh} on aligned buckets with two choices; the invariant of Lemma~\ref{lem:inv} is the
+analogue of~\cite[inequality~(4) in the proof of Proposition~1]{KA}. What is new is its adaptation to Walzer's helper
 cycle and to labels on bins, the charging of evictions that leave a label unchanged, the example of
-Remark~\ref{rem:exact}(3), and the resulting proof of Conjecture~1; the deterministic part of the proof has not been
-compared with the analyses of Khosla~\cite{Kh} and of Khosla and Anand~\cite{KA}. The author
+Remark~\ref{rem:exact}(3), and the resulting proof of Conjecture~1. The analysis of~\cite{KA} uses that every move
+raises a label; it has no step for evictions that leave a label unchanged. The author
 chose the line of problems and directed the work, and is responsible for every mathematical claim in the paper, for
 any remaining error, and for decisions concerning its dissemination.
 
@@ -743,6 +771,7 @@ $M_n(c)$ & Walzer's number of objects at load $c$, an integer with $|M_n(c)-cn|<
 $c_1$, $c_2$, $m_n$, $M$ & loads, numbers of objects in Lemma~\ref{lem:round}\\
 $M_{\mathrm{BK}}$ & number of buckets in~\cite{BK}\\
 $\beta$, $c_\beta$ & bucket capacity and placement threshold for aligned buckets with two choices in~\cite{Sh}, where they are written $b$, $c_b$\\
+$c^*_k$ & threshold of $k$-ary cuckoo hashing with locations of capacity one, in~\cite{KA}\\
 $H_i$, $y_1,\dots,y_5$ & helper ball of $h_i$, ordinary balls in the example of Remark~\ref{rem:exact}(3)\\
 $\gamma_{k,\ell}$ & Walzer's load threshold for windows~\cite{W}\\
 $\varepsilon$, $\delta$ & distance of the load below the threshold, a positive number in the Main Theorem of~\cite{W}\\
@@ -779,17 +808,19 @@ $\kappa^-_i$, $\kappa^+_i$, $\tilde w_i$, $d_i$, $f$ & helper weights $\mu(h_{i-
 
 \begin{thebibliography}{99}
 \bibitem{BK} T.~Bell and W.~Kuszmaul, \emph{Fast insertion for bucketized cuckoo hashing}, \arxiv{2607.24545v1}, 2026.
-\bibitem{Kh} M.~Khosla, \emph{Balls into bins made faster}, in: Algorithms---ESA 2013, Proceedings, 2013, 601--612,
-\url{https://doi.org/10.1007/978-3-642-40450-4_51}, as cited in~\cite{W}.
+\bibitem{Kh} M.~Khosla, \emph{Balls into bins made faster}, in: Algorithms---ESA 2013, Lecture Notes in Comput.
+Sci. 8125, 2013, 601--612, \url{https://doi.org/10.1007/978-3-642-40450-4_51}.
 \bibitem{KA} M.~Khosla and A.~Anand, \emph{A faster algorithm for cuckoo insertion and bipartite matching in large
-graphs}, Algorithmica \textbf{81} (2019), no.~9, 3707--3724, \url{https://doi.org/10.1007/s00453-019-00595-4}, as
-cited in~\cite{W}.
+graphs}, Algorithmica \textbf{81} (2019), no.~9, 3707--3724, \url{https://doi.org/10.1007/s00453-019-00595-4};
+\arxiv{1611.07786v2}.
 \bibitem{Sh} Y.~Shmalo, \emph{Online bucketed cuckoo insertion below the placement threshold}, Zenodo, 2026,
 \url{https://doi.org/10.5281/zenodo.24713784}; source at
 \url{https://github.com/yspennstate/online-bucketed-cuckoo-insertion-density-slack/tree/8687a9b0a0f070c728e5e4a05bb8313f01a68f77}.
 \bibitem{W} S.~Walzer, \emph{Load thresholds for cuckoo hashing with overlapping blocks}, \arxiv{1707.06855v3}, 2019;
 preliminary version in Proc. 45th ICALP, 2018, 102:1--102:10; journal version in ACM Trans. Algorithms \textbf{19}
 (2023), no.~3, 1--22, as cited in~\cite{BK}.
+\bibitem{Wth} S.~Walzer, \emph{Random hypergraphs for hashing-based data structures}, Dissertation, Technische
+Universit\"at Ilmenau, 2020, \url{https://nbn-resolving.org/urn:nbn:de:gbv:ilm1-2020000498}.
 \bibitem{MathBrainRepo} Y.~Shmalo, \emph{Math Brain: public snapshot, code and tests}, 2026,
 \url{https://github.com/yspennstate/math-brain-public/tree/5427734deee9be643d6dfbdd5e7d4baeeefe4a4a}.
 \bibitem{MathBrainPaper} Y.~Shmalo, \emph{Math Brain: shared, auditable memory for multi-agent mathematical
