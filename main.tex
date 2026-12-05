@@ -1,0 +1,802 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\Pp}{\mathbb P}
+\setlength{\emergencystretch}{2.5em}
+
+\newtheorem{algorithm}[theorem]{Algorithm}
+\newcommand{\Wh}{\widehat W}
+\newcommand{\alt}{\operatorname{alt}}
+
+\begin{document}
+
+\title[Linear-time insertion for cuckoo hashing with windows]{Walzer's local search allocation for cuckoo hashing
+with windows runs in linear time}
+\author{Yitzchak Shmalo}
+\address{Einstein Institute of Mathematics and the Rachel and Selim Benin School of Computer Science and Engineering,
+The Hebrew University of Jerusalem, Jerusalem, Israel}
+\email{yitzchak.shmalo@mail.huji.ac.il}
+\date{December 2026}
+\subjclass[2020]{68P05, 68W20, 05C80, 05C70}
+\keywords{cuckoo hashing, windows, overlapping blocks, local search allocation, hypergraph orientation, load
+threshold}
+
+\begin{abstract}
+In $k$-ary cuckoo hashing with windows of size $\ell$, each of $cn$ objects receives $k$ random intervals of $\ell$
+cells in a cyclic table of $n$ cells. Each object is stored in one of its intervals, one object per cell. Walzer determined the load threshold $\gamma_{k,\ell}$ of this scheme. He conjectured that an adapted version of
+Khosla's local search allocation algorithm builds a placement in linear time below the threshold. We prove this
+conjecture. Let $k,\ell\ge2$ and $\varepsilon>0$ be fixed, and let $c=\gamma_{k,\ell}-\varepsilon$. With high probability,
+Walzer's algorithm, made precise, finds a placement after $O(n)$ steps. This holds for
+every insertion order and tie-breaking rule. The proof adapts the spare-capacity and label-tail method of
+an earlier paper of the author on bucketed cuckoo hashing with two choices to Walzer's helper cycle and bin labels. It adds a
+charging step for evictions that leave a label unchanged.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+In $k$-ary cuckoo hashing with windows of size $\ell$, a table has $n$ cells indexed by $\mathbb Z_n=\{0,1,\dots,n-1\}$,
+and indices are read modulo $n$. Here $k\ge2$ and $\ell\ge2$ are integers. Each object receives $k$ starting points,
+chosen independently and uniformly at random from $\mathbb Z_n$. A starting point $a$ gives the \emph{window}
+$[a,a+\ell)=\{a,a+1,\dots,a+\ell-1\}$. The object must be stored in a cell of one of its $k$ windows, and each cell holds
+at most one object. This scheme was proposed by Lehman and Panigrahy and in the appendix of a paper of Dietzfelbinger and Weidling,
+as cited in~\cite[Section~1]{W}. With $cn$
+objects, where $c\ge0$ is the \emph{load}, Walzer proved that there is a threshold $\gamma_{k,\ell}$ with the following
+property~\cite[Main Theorem]{W}. For every $\delta>0$, if $c<\gamma_{k,\ell}-\delta$, a valid placement exists with
+probability tending to one as $n\to\infty$. If $c>\gamma_{k,\ell}+\delta$, no valid placement exists with probability
+tending to one. Walzer abbreviates ``with probability tending to one as $n\to\infty$'' as \emph{whp}~\cite[Section~1]{W}.
+For example, $\gamma_{2,2}\approx0.9650$~\cite[Table~1]{W}.
+
+Walzer reformulated the placement problem as the orientation of a hypergraph $\Wh^n_{k,\ell,cn}$, which we recall in
+Section~\ref{sec:model}~\cite[Section~3 and Proposition~1]{W}. In Section~10 of~\cite{W} he stated the following
+conjecture, supported by experiments.
+
+\begin{quote}
+\textbf{Conjecture 1.} \emph{Let $k\ge2$ and $\ell\ge2$ and $c=\gamma_{k,\ell}-\varepsilon$ for some $\varepsilon>0$. An
+orientation of $\Wh^n_{k,\ell,cn}$ or, equivalently, a placement of $cn$ objects into $n$ table cells for $k$-ary cuckoo
+hashing with windows of size $\ell$ can be constructed in time $O(C(\varepsilon)n)$ whp using the adapted LSA Algorithm
+explained below. Here, $C(\varepsilon)$ does not depend on $n$.}
+\end{quote}
+
+The ``adapted LSA Algorithm'' is Walzer's adaptation of the local search allocation algorithm of
+Khosla~\cite{Kh}, as cited in~\cite[Section~10]{W}. We quote Walzer's description in Section~\ref{sec:model} and state
+it as Algorithm~\ref{alg:lsa}. We study Walzer's algorithm in the precise form of Algorithm~\ref{alg:lsa}.
+Remark~\ref{rem:exact} lists the points his description leaves open and shows how each is settled. We write $m=\lfloor cn\rfloor$ for the number of
+objects. Our main result proves the conjecture.
+
+\begin{theorem}\label{thm:main}
+Let $k\ge2$ and $\ell\ge2$ be integers. Let $0<\varepsilon<\gamma_{k,\ell}$, put $c=\gamma_{k,\ell}-\varepsilon$, and put
+\[
+\eta=\frac{\varepsilon}{8}\,10^{-6(k-1)}.
+\]
+Then there are events $E_n$ with $\Pp(E_n)\to1$ as $n\to\infty$ such that the following holds on $E_n$. For every order
+of the objects and every rule for breaking ties, Walzer's adapted LSA algorithm (Algorithm~\ref{alg:lsa}) stops with an
+orientation of $\Wh^n_{k,\ell,m}$. It performs at most $\ell(\ell+1)n/\eta$ evictions and at most
+$m+\ell(\ell+1)n/\eta$ steps. For $n\ge\ell/\eta$, its running time is $O(C(\varepsilon)n)$, where
+\[
+C(\varepsilon)=k\ell^2(\ell+1)\,\frac{10^{6(k-1)}}{\varepsilon}
+\]
+and the implied constant is absolute, in the cost model of Section~\ref{sec:model}. In particular, Conjecture~1
+holds.
+\end{theorem}
+
+In plain words: below the threshold, Walzer's insertion algorithm places all objects of a random table with a constant
+number of moves per object on average, with probability close to one. This holds however the objects are ordered and
+however ties are broken.
+
+The constant $C(\varepsilon)$ is very large. Walzer's experiments suggest that the expected number of evictions per
+insertion is bounded by a constant when the load is bounded away from the threshold~\cite[Section~10 and
+Figure~7]{W}. Theorem~\ref{thm:main} gives no bound for an individual insertion. The
+second form of the conjecture, a placement of objects into cells, follows from the first. The conversion is the one
+in Walzer's proof of his Proposition~1, and it runs in linear time (Corollary~\ref{cor:cells}).
+
+\subsection*{Idea of the proof}
+Walzer's representation has $n$ bins of capacity $\ell$ on a cycle. Every pair of neighbouring bins carries $\ell-1$
+helper balls, and every object is a ball with $k$ random bins. The algorithm gives every bin a label. A ball goes to
+an option of least label. A full bin evicts a ball whose other options have least label, and then sets its own label
+to one more than the least label among the other options of its balls. We prove three facts.
+\begin{enumerate}
+\item Whp every set $S$ of bins has spare capacity: the balls whose options all lie in $S$ number at most
+$(\ell-\eta)|S|$. For small sets this is a first moment count over sets with a given number of runs on the cycle. For
+large sets it follows from Walzer's threshold theorem at a slightly higher load.
+\item At every moment the bins of label at least $g+1$ are full, and their balls have all their options among the
+bins of label at least $g$, for every $g\ge1$. Spare capacity then makes the number of bins of label at least $g$
+decay geometrically in $g$. So the sum of all labels is at most $\ell n/\eta$ at every moment.
+\item Each eviction either raises the label of the bin it leaves, or sends the evicted ball to a bin of lower label
+than the bin it came from. Summing along an insertion charges every eviction to label growth, plus the least label
+seen by the new ball when it arrives. A fixed placement of all balls charges these first labels to the bins, at most
+$\ell$ times each.
+\end{enumerate}
+Together, (2) and (3) bound the number of evictions by $(\ell+1)\ell n/\eta$ at every moment. So the algorithm stops.
+Facts (1) and (2) follow the method of an earlier paper of the author~\cite{Sh}, which proves them for aligned buckets with two
+choices and labels on slots. We adapt them to the helper cycle and to labels on bins. Fact (3) is needed because, in
+the slot-labelled rule of~\cite{Sh}, every move raises the label of its slot~\cite[Lemma~3.1]{Sh}, while in Walzer's
+algorithm an eviction need not raise a label.
+
+\subsection*{What was known and what is new}
+The threshold $\gamma_{k,\ell}$, the helper representation, the adapted algorithm, the experiments and Conjecture~1 are
+due to Walzer~\cite{W}. He also states, without proof, that ``it is fairly easy to see that this algorithm finds a
+placement in quadratic time whenever a placement exists''~\cite[Section~10]{W}. Theorem~\ref{thm:det} below proves a
+linear bound for every instance with spare capacity; we do not prove Walzer's quadratic-time statement for every
+instance that has a placement. He also suggested a plan: show that the running time is linear in the sum of the final labels,
+and that a related sum of distances is linear whp~\cite[Section~10]{W}. He expected this to be possible with Khosla's
+techniques~\cite[Section~10]{W}. He also explains the labels as lower bounds on the distance of a bin to the
+closest non-full bin~\cite[Section~10]{W}. Walzer attributes the local search allocation algorithm to
+Khosla~\cite{Kh}, with an improved analysis in~\cite{KA}, as cited in~\cite[Section~10]{W}. The earlier
+paper~\cite[Section~1]{Sh} describes the slot-label rule as introduced in~\cite[Algorithm~1]{KA}, and states
+that~\cite{KA} proves linear total time for tables of capacity one with $k\ge3$ independent choices, by an analysis
+that uses the independence of the choices. The two descriptions agree that~\cite{KA} contains the rule. They differ on
+its origin; neither~\cite{Kh} nor~\cite{KA} is available to us, and we follow Walzer in attributing the algorithm
+to~\cite{Kh}.
+
+The method of Section~\ref{sec:spare} and of Lemmas~\ref{lem:inv} and~\ref{lem:levels} is that of the earlier paper~\cite{Sh}, which treats aligned
+buckets with two choices. There, a first moment bound excludes dense small sets~\cite[Lemma~2.2]{Sh}. Adding
+independent keys at a slightly higher load turns feasibility into strict density slack~\cite[Lemma~2.3]{Sh}. The level
+sets of the slot labels then decay geometrically~\cite[Lemma~3.2]{Sh}. Our Lemma~\ref{lem:small} uses the same first
+moment method, as does Walzer's proof of his Lemma~3.1~\cite[Section~7]{W}. It counts sets by their runs on the cycle,
+because the helper balls of the cycle are trapped too, and it has the threshold $(\ell-\frac12)|S|$ and the size bound
+$10^{-6}n$. Lemma~\ref{lem:large} is the argument of~\cite[Lemma~2.3]{Sh} for Walzer's hypergraph.
+Lemmas~\ref{lem:inv} and~\ref{lem:levels} are the analogues of~\cite[Lemmas~3.1 and~3.2]{Sh} for labels on bins. As
+far as we know, the following are new: the charging of evictions that leave a label unchanged
+(Lemma~\ref{lem:charge}), with the first labels of new balls charged through a fixed placement
+(Theorem~\ref{thm:det}); the example of Remark~\ref{rem:exact}(3); and the resulting proof of Conjecture~1. We have
+not compared Section~\ref{sec:det} with the analyses of~\cite{Kh,KA}, which we know only through~\cite{W}
+and~\cite{Sh}; they may use similar ideas.
+
+\subsection*{Related work: aligned buckets with two choices}
+Bell and Kuszmaul~\cite{BK} study bucketized cuckoo hashing. There each object has two random buckets, and the
+buckets are disjoint, aligned blocks of a common capacity. They assume that this capacity is at least a sufficiently
+large constant and at most $1.5\ln M_{\mathrm{BK}}$, where $M_{\mathrm{BK}}$ is the number of buckets (called $m$
+in~\cite{BK})~\cite[Section~2.1]{BK}. They give a new insertion
+procedure, a variant of the random-walk procedure. They prove that its expected time per insertion is polynomial in
+the inverse of the fraction of free slots, at load factors that may be very close to the threshold. They also prove
+that its expected total number of evictions over all insertions is linear in the number of buckets~\cite[Abstract,
+Theorems~1 and~2]{BK}.
+
+The earlier paper~\cite{Sh} treats the same model of aligned buckets with two choices, for every fixed capacity
+$\beta\ge2$ (written $b$ in~\cite{Sh}) and every fixed gap $\varepsilon$ below the placement threshold $c_\beta$. It
+proves that a stopped slot-labelled local-search algorithm inserts all $\lfloor(c_\beta-\varepsilon)\beta n\rfloor$ keys
+into $n$ buckets with probability tending to one, in deterministic amortized time $O(\beta/\varepsilon)$ per
+insertion~\cite[Theorem~1.1]{Sh}. For capacity one it
+proves a bound for breadth-first insertion~\cite[Proposition~1.2]{Sh}. The present paper uses the same method, together with a charging
+step, in another model, windows with $k$ choices, and for another algorithm, Walzer's adapted LSA with labels on bins. It is
+not a strengthening of~\cite{Sh}, and~\cite{Sh} does not cover windows.
+
+The model of windows with $k$ choices differs from aligned buckets with two choices in two ways. First, windows
+overlap and are not aligned. In Walzer's representation this becomes a deterministic cycle of helper balls, and these
+helpers enter our spare-capacity estimate. Second, each object has $k\ge2$ independent choices. Our result also
+differs in type from that of~\cite{BK}. Like~\cite[Theorem~1.1]{Sh} for aligned buckets, it holds for every fixed
+$\ell\ge2$, but only at a fixed distance $\varepsilon$ below the threshold. It bounds the total time of the deterministic adapted LSA algorithm whp, with a constant that grows like
+$10^{6(k-1)}/\varepsilon$; it gives no bound on the expected time of a single insertion close to the threshold.
+
+Section~\ref{sec:model} recalls Walzer's model and states the algorithm. Section~\ref{sec:spare} proves the spare
+capacity. Section~\ref{sec:det} analyses the algorithm on every instance with spare capacity.
+Section~\ref{sec:proof} proves Theorem~\ref{thm:main} and Corollary~\ref{cor:cells}. The symbols are listed in
+Appendix~\ref{app:symbols}.
+
+\section{The model and the algorithm}\label{sec:model}
+
+\subsection{Walzer's hypergraph}
+Let $n\ge3$, $k\ge2$, $\ell\ge2$ and $m\ge0$ be integers. Following~\cite[Equation~(6)]{W}, the hypergraph
+$\Wh^n=\Wh^n_{k,\ell,m}$ has vertex set $\mathbb Z_n$, and every vertex has weight $\ell$. It has two kinds of edges.
+For each $i\in\mathbb Z_n$ there is a \emph{helper edge} $h_i=(i,i+1)$ of weight $\ell-1$. There are $m$
+\emph{ordinary edges} $e_1,\dots,e_m$ of weight $1$. Each $e_r$ is a multiset $\{a_{r,1},\dots,a_{r,k}\}$, where all
+$a_{r,q}$ with $1\le r\le m$ and $1\le q\le k$ are independent and uniform on $\mathbb Z_n$. Repetitions are allowed,
+as in~\cite[Section~2]{W}. An \emph{orientation} assigns to each edge $e$ and each vertex $v\in e$ a number
+$\mu(e,v)\in\{0,1,2,\dots\}$ such that the values $\mu(e,v)$ over $v\in e$ add up to the weight of $e$, and the values
+$\mu(e,v)$ over the edges $e\ni v$ add up to at most $\ell$~\cite[Equation~(4)]{W}. Walzer's Proposition~1 states that
+$\Wh^n_{k,\ell,m}$ has an orientation if and only if the windows table has a valid placement of $m$ objects, where
+object $r$ has the windows starting at the elements of $e_r$~\cite[Proposition~1]{W}.
+
+Walzer writes $cn$ for the number of objects at load $c$ and does not fix a rounding. Write $M_n(c)$ for his number
+of objects; we assume only that it is an integer with $|M_n(c)-cn|<1$. We use $m=\lfloor cn\rfloor$. The following
+lemma makes our use of Walzer's theorem independent of his rounding. Remark~\ref{rem:rounding} transfers
+Theorem~\ref{thm:main} to $M_n(c)$ objects.
+
+\begin{lemma}\label{lem:round}
+Let $0\le c_1<\gamma_{k,\ell}$, and let $m_n$ be integers with $0\le m_n\le c_1n$. Then $\Wh^n_{k,\ell,m_n}$ has an
+orientation whp.
+\end{lemma}
+
+\begin{proof}
+Put $c_2=(c_1+\gamma_{k,\ell})/2$ and $\delta=(\gamma_{k,\ell}-c_1)/4$, so that $c_2=\gamma_{k,\ell}-2\delta<
+\gamma_{k,\ell}-\delta$. Let $M=M_n(c_2)$. For $n\ge2/(\gamma_{k,\ell}-c_1)$ we have $M>c_2n-1\ge c_1n\ge m_n$.
+Walzer's Main Theorem~(ii) and his Proposition~1 show that $\Wh^n_{k,\ell,M}$ has an orientation
+whp~\cite[Main Theorem and Proposition~1]{W}. Its first $m_n$ ordinary edges, together with the helper edges, form a
+copy of $\Wh^n_{k,\ell,m_n}$. Restricting an orientation to these edges gives an orientation, since the sums at the
+vertices can only decrease.
+\end{proof}
+
+\subsection{Balls and bins}
+As in~\cite[Section~10]{W}, we speak of balls and bins. The vertices are $n$ \emph{bins}, each of \emph{capacity}
+$\ell$. Each helper edge $h_i$ becomes $\ell-1$ distinguishable \emph{helper balls}, each with the option list
+$(i,i+1)$. Each ordinary edge $e_r$ becomes an \emph{ordinary ball} with the option list $(a_{r,1},\dots,a_{r,k})$. For a
+ball $x$ we write $A(x)\subseteq\mathbb Z_n$ for the set of distinct bins in its option list. A \emph{placement} puts each
+ball into a bin of $A(x)$ so that each bin holds at most $\ell$ balls. A placement gives an orientation: let
+$\mu(h_i,i)$ be the number of helper balls of $h_i$ in bin $i$, let $\mu(h_i,i+1)=\ell-1-\mu(h_i,i)$, and let
+$\mu(e_r,v)=1$ for the bin $v$ of the ball of $e_r$. Conversely, an orientation gives a placement in the same way.
+
+For a set $S\subseteq\mathbb Z_n$ of bins, let $F(S)$ be the number of balls $x$, helper or ordinary, with
+$A(x)\subseteq S$. We say that such balls are \emph{trapped} in $S$. In a placement, all balls trapped in $S$ lie in
+bins of $S$. Hence a placement exists only if $F(S)\le\ell|S|$ for every $S$.
+
+\subsection{The algorithm}
+Walzer describes the adapted algorithm as follows~\cite[Section~10]{W}.
+
+\begin{quote}
+\emph{The Algorithm.} Following Khosla's terminology, we describe the task of orienting $\Wh^n_{k,\ell,cn}$ as a
+problem of placing balls into bins. There are $n$ bins of capacity $\ell$ arranged in a circle and for each pair of
+adjacent bins there are $(\ell-1)$ helper balls that may be placed into one of those two bins. Moreover there are
+ordinary balls, each of which has $k$ random bins it may be placed into.
+
+We start with all helper balls placed in their ``left'' option, in particular all bins have room for just one more
+ball. Now the ordinary balls are placed one by one. We maintain a label for each bin. All labels are natural numbers,
+initially zero. We place a ball simply by putting it in the admissible bin with least label. If placing a ball results
+in an overloaded bin $b$, one ball must be evicted from $b$ and inserted again. The ball to be evicted is chosen to
+have, among all balls in $b$, an alternative bin of least label.
+
+Whenever the content of a bin $b$ changed (after insertion or insertion + eviction), its label is updated. The new
+label is one more than the least label of a bin that is the alternative bin of a ball currently placed in $b$.
+\end{quote}
+
+We make this precise. Each bin $v$ has a \emph{label} $L(v)$. For a ball $x$ and a bin $v\in A(x)$, the
+\emph{alternative label} of $x$ at $v$ is
+\[
+\alt_v(x)=\min\{L(u):u\in A(x),\ u\ne v\},
+\]
+with $\alt_v(x)=+\infty$ if $A(x)=\{v\}$. A ball that has been removed from a bin, or has not yet been placed, and
+must be placed next is \emph{pending}.
+
+\begin{algorithm}[Walzer's adapted LSA]\label{alg:lsa}
+The input is an instance of $\Wh^n_{k,\ell,m}$ and an order $y_1,\dots,y_m$ of its ordinary balls.
+\begin{enumerate}
+\item Put every helper ball of $h_i$ into bin $i$, for every $i\in\mathbb Z_n$. Set $L(v)=0$ for every bin $v$.
+\item For $r=1,2,\dots,m$, make $y_r$ the pending ball. While there is a pending ball $p$, perform a \emph{step}:
+\begin{enumerate}
+\item choose a bin $v\in A(p)$ with $L(v)=\min_{u\in A(p)}L(u)$, and put $p$ into $v$;
+\item if $v$ now holds $\ell+1$ balls, choose a ball $x$ in $v$ with
+$\alt_v(x)=\min\{\alt_v(x'):x'\text{ in }v\}$, remove $x$ from $v$, and make $x$ the pending ball (this is an
+\emph{eviction}); otherwise no ball is pending;
+\item set $L(v)=1+\min\{\alt_v(x'):x'\text{ currently in }v\}$.
+\end{enumerate}
+\item Output the placement.
+\end{enumerate}
+\end{algorithm}
+
+In step (b) the ball $p$ just placed is one of the $\ell+1$ candidates. A step is an \emph{insertion} of a ball into
+$v$, possibly followed by an eviction from $v$, and then an update of $L(v)$.
+
+\begin{remark}\label{rem:exact}
+Algorithm~\ref{alg:lsa} follows the quotation step by step. The quotation leaves four points open.
+\begin{enumerate}
+\item \emph{Ties.} It does not say which bin or which ball to choose when several have the least label. Every
+statement below holds for every rule, including rules that depend on the whole history.
+\item \emph{Balls without an alternative.} A ball $x$ in $v$ with $A(x)=\{v\}$ has no alternative bin, so it is not
+among the balls that ``have an alternative bin of least label'', and it adds no bin to the set in the label update.
+Setting $\alt_v(x)=+\infty$ expresses exactly this. On the events $E_n$ of Theorem~\ref{thm:main}, every bin that
+holds at least $\ell$ balls holds a ball with an alternative bin (Lemma~\ref{lem:finite}). So the value $+\infty$ never
+becomes a label and is never the least alternative label in step (b).
+\item \emph{Eviction of the ball just placed.} If $x=p$ in step (b), the content of $v$ is the same as before the step.
+The parenthetical ``(after insertion or insertion + eviction)'' says that the label is updated after every insertion,
+with or without an eviction, and step (c) does this. The literal reading ``only if the content changed'' would skip
+the update when $x=p$. Then the state after the step equals the state before it. So whenever the rule for ties
+chooses $v$ and $p$ again, the same step repeats forever. This happens. Take $n=6$, $k=\ell=2$, and the ordinary
+balls $y_1,\dots,y_5$ with option lists $(0,2)$, $(3,4)$, $(5,1)$, $(0,4)$, $(3,0)$, inserted in this order. Break ties
+by taking the first candidate, in the order of the option list and of the balls in a bin. Write $H_i$ for the helper
+ball of $h_i$. Then $y_1$ goes to bin $0$, which gets label $1$; $y_2$ goes to bin $3$, label $1$; $y_3$ goes to
+bin $5$, label $1+\min\{L(0),L(1)\}=1$; and $y_4$ goes to bin $4$, label $1+\min\{L(5),L(0)\}=2$. Now $y_5$ has
+$L(3)=L(0)=1$ and goes to bin $3$. There $H_3$ and $y_2$ have alternative label $L(4)=2$, and $y_5$ has alternative
+label $L(0)=1$, so $y_5$ is evicted. Without the update the state is unchanged, and the step repeats forever. This instance
+satisfies~\eqref{eq:spare} with $\eta=1/6$. Indeed, for $S=\mathbb Z_6$ there are $11=(2-\frac16)\cdot6$ balls.
+For a set $S\ne\mathbb Z_6$ with $s$ elements and $j\ge1$ runs, Lemma~\ref{lem:runs}(1) below gives
+$F(S)=s-j+R$, where $R$ is the number of ordinary balls trapped in $S$, so it suffices that $R\le\frac56s+1$. Each
+ordinary ball has two distinct options, and the five option pairs are distinct, so $R=0$ if $s=1$, $R\le1$ if
+$s=2$, and $R\le3$ if $s=3$. Every bin is an
+option of some ordinary ball, so a set of four bins misses an option of some ordinary ball, and $R\le4$ if $s=4$.
+Finally $R\le5$ if $s=5$. In each case $R\le\frac56s+1$. So
+Theorem~\ref{thm:det} below, which covers every rule for ties, fails for the literal reading. Under
+Algorithm~\ref{alg:lsa} the update gives $L(3)=3$, and the insertion of $y_5$ ends after two more steps. The script
+described at the end of the paper also runs the literal reading with this rule on $120$ random instances below the
+threshold, with $n\in\{1000,10000\}$ and random seed $1$; it did not stop in $119$ of them. This is an illustration only; we do not
+prove that the literal reading fails whp. What the example proves is that, of the two readings of the update rule,
+only the one in Algorithm~\ref{alg:lsa} satisfies Theorem~\ref{thm:det}. The example has a placement, since
+Algorithm~\ref{alg:lsa} finds one. So under the literal reading with this rule for ties, Walzer's statement that the
+algorithm finds a placement in quadratic time whenever a placement exists~\cite[Section~10]{W} fails on this instance.
+\item \emph{Where the evicted ball goes.} ``Inserted again'' means that the evicted ball becomes pending and is placed
+by the same rule. The rule could be read with or without excluding the bin $b$ just left. On the events $E_n$,
+Lemma~\ref{lem:charge} shows that, after the update, the label of $b$ is larger than the least label of the other
+options of the evicted ball. So both readings choose the same bins.
+\end{enumerate}
+\end{remark}
+
+\subsection{Cost model}
+We count elementary operations on integers between $0$ and $n^2$ as one unit each, as well as reading and writing
+such integers and following a pointer. A step reads at most $k$ labels in
+(a), and at most $k$ labels for each of at most $\ell+1$ balls in (b) and in (c). So a step costs $O(k\ell)$. The
+minimum in the definition of $\alt_v(x)$ can be taken over the entries $u\ne v$ of the option list of $x$, so no
+preprocessing of the lists is needed. Step (1) costs $O(\ell n)$.
+
+\section{Spare capacity}\label{sec:spare}
+
+In this section $k\ge2$ and $\ell\ge2$ are fixed, $0\le c\le1$, $m=\lfloor cn\rfloor$, and the balls are those of
+$\Wh^n_{k,\ell,m}$. We first show that $c<\gamma_{k,\ell}\le1$ in Theorem~\ref{thm:main}, so this assumption covers our
+case.
+
+\begin{lemma}\label{lem:gamma}
+$\gamma_{k,\ell}\le1$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\gamma_{k,\ell}>1$, and choose $c'$ with $1<c'<\gamma_{k,\ell}$. For $n\ge1/(c'-1)$ we have $n+1\le c'n$, so
+Lemma~\ref{lem:round} shows that $\Wh^n_{k,\ell,n+1}$ has an orientation whp. But it has $(\ell-1)n+n+1>\ell n$
+balls, so $F(\mathbb Z_n)>\ell n$ and no placement exists. This is a contradiction.
+\end{proof}
+
+Walzer also states $\gamma_{k,\ell}\in(0,1)$ in~\cite[Section~3, Step~4]{W}.
+
+A set $S\subseteq\mathbb Z_n$ with $0<|S|<n$ is a disjoint union of maximal cyclic intervals, which we call its
+\emph{runs}. Each run has a first element, whose predecessor is not in $S$.
+
+\begin{lemma}\label{lem:runs}
+Let $1\le j\le s<n$.
+\begin{enumerate}
+\item A set $S$ with $|S|=s$ and $j$ runs traps exactly $(\ell-1)(s-j)$ helper balls.
+\item The number of sets $S\subseteq\mathbb Z_n$ with $|S|=s$ and $j$ runs is at most
+$\binom nj\binom{s-1}{j-1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The helper balls of $h_i$ are trapped in $S$ if and only if $i\in S$ and $i+1\in S$. This holds for every $i\in S$
+except the last element of each run. So it holds for $s-j$ values of $i$, and each gives $\ell-1$ balls.
+
+(2) The set $S$ is determined by the set of the first elements of its runs, a $j$-subset of $\mathbb Z_n$, together
+with the lengths of the runs listed in the increasing order of their first elements. These lengths are $j$ positive
+integers with sum $s$, and there are $\binom{s-1}{j-1}$ such lists.
+\end{proof}
+
+Let $\alpha=10^{-6}$.
+
+Lemmas~\ref{lem:small} and~\ref{lem:large} follow the method of~\cite[Lemmas~2.2 and~2.3]{Sh}, which treats
+aligned buckets with two choices; here the sets are counted by their runs, and the helper balls are included.
+
+\begin{lemma}[small sets]\label{lem:small}
+Let $0\le c\le1$. With probability tending to one, every $S\subseteq\mathbb Z_n$ with $1\le|S|\le\alpha n$ satisfies
+$F(S)<(\ell-\tfrac12)|S|$.
+\end{lemma}
+
+\begin{proof}
+Fix $s$ and $j$ with $1\le j\le s\le\alpha n$, and fix a set $S$ with $|S|=s$ and $j$ runs. Put $\sigma=s/n$, so
+$\sigma\le\alpha$. Let $R(S)$ be the number of ordinary balls trapped in $S$. By Lemma~\ref{lem:runs}(1),
+$F(S)=(\ell-1)(s-j)+R(S)$. So $F(S)\ge(\ell-\frac12)s$ holds if and only if $R(S)\ge s/2+(\ell-1)j$. Put
+$t=\lceil s/2+(\ell-1)j\rceil$.
+
+An ordinary ball is trapped in $S$ when all its $k$ options lie in $S$. This has probability $\sigma^k$, independently
+for different balls. If $R(S)\ge t$, some $t$ ordinary balls are all trapped. There are $\binom mt$ choices of these
+balls. Using $\binom mt\le({\mathrm e}m/t)^t$, $m\le cn\le n$, $t\ge s/2=\sigma n/2$ and $\sigma^{k-1}\le\sigma$ (as $k\ge2$), we get
+\[
+\Pp\bigl(R(S)\ge t\bigr)\le\binom mt\sigma^{kt}\le\Bigl(\frac{{\mathrm e} n\sigma^k}{t}\Bigr)^t\le(2{\mathrm e}\sigma^{k-1})^t
+\le(2{\mathrm e}\sigma)^t.
+\]
+(If $t>m$ the probability is $0$.) Since $2{\mathrm e}\sigma\le2{\mathrm e}\alpha<1$ and $t\ge s/2+j$ (as $\ell\ge2$), the right side is at
+most $(2{\mathrm e}\sigma)^{s/2+j}$.
+
+By Lemma~\ref{lem:runs}(2), the number of such sets $S$ is at most
+\[
+\binom nj\binom{s-1}{j-1}\le\Bigl(\frac{{\mathrm e}n}{j}\Bigr)^j2^s=\Bigl(\frac{\mathrm e}\sigma\Bigr)^j\Bigl(\frac sj\Bigr)^j2^s
+\le\Bigl(\frac{\mathrm e}\sigma\Bigr)^j{\mathrm e}^{s/{\mathrm e}}2^s.
+\]
+The last step holds because $(s/j)^j=\exp\bigl(s\cdot z\ln(1/z)\bigr)$ with $z=j/s\in(0,1]$, and $z\ln(1/z)\le1/{\mathrm e}$.
+Multiplying the two bounds, the probability that some set with $|S|=s$ and $j$ runs has $F(S)\ge(\ell-\frac12)s$ is at
+most
+\[
+\Bigl(\frac{\mathrm e}\sigma\Bigr)^j{\mathrm e}^{s/{\mathrm e}}2^s(2{\mathrm e}\sigma)^{s/2+j}
+=(2{\mathrm e}^2)^j\bigl(2{\mathrm e}^{1/{\mathrm e}}\sqrt{2{\mathrm e}}\,\sigma^{1/2}\bigr)^s
+\le\bigl(4{\mathrm e}^{2+1/{\mathrm e}}\sqrt{2{\mathrm e}}\,\sigma^{1/2}\bigr)^s,
+\]
+where we used $j\le s$. There are at most $s\le2^s$ values of $j$. Since $8{\mathrm e}^{2+1/{\mathrm e}}\sqrt{2{\mathrm e}}<200$, the probability that
+some set of size $s$ has $F(S)\ge(\ell-\frac12)s$ is at most $\bigl(200\sqrt{s/n}\bigr)^s$.
+
+For $s\le\alpha n$ we have $200\sqrt{s/n}\le200\cdot10^{-3}=1/5$. Fix an integer $s_0\ge1$. Summing over $s$, the
+probability of a bad set of size at most $\alpha n$ is at most
+\[
+\sum_{s=1}^{s_0}\bigl(200\sqrt{s_0/n}\bigr)^s+\sum_{s>s_0}5^{-s}.
+\]
+As $n\to\infty$ the first sum tends to $0$, and the second is at most $5^{-s_0}$. Since $s_0$ is arbitrary, the
+probability tends to $0$.
+\end{proof}
+
+\begin{lemma}[large sets]\label{lem:large}
+Let $0<\varepsilon<\gamma_{k,\ell}$, $c=\gamma_{k,\ell}-\varepsilon$ and $\eta=\varepsilon\alpha^{k-1}/8$. With
+probability tending to one, every $S\subseteq\mathbb Z_n$ with $|S|>\alpha n$ satisfies $F(S)\le(\ell-\eta)|S|$.
+\end{lemma}
+
+\begin{proof}
+Let $B_n$ be the event that some $S$ with $|S|>\alpha n$ has $F(S)>(\ell-\eta)|S|$. On $B_n$, let $S^*$ be the first
+such set in a fixed order of the subsets of $\mathbb Z_n$. Then $S^*$ is a function of the $m$ ordinary balls. Put
+$s^*=|S^*|$ and $\sigma^*=s^*/n>\alpha$.
+
+Put $c'=\gamma_{k,\ell}-\varepsilon/2$ and $m'=\lfloor c'n\rfloor$. Add $m'-m$ new ordinary balls, each with $k$
+options that are independent and uniform on $\mathbb Z_n$, and independent of the first $m$ balls. Together with the
+helper balls, this gives an instance of $\Wh^n_{k,\ell,m'}$. For $n\ge6/\varepsilon$ we have
+$m'-m\ge\varepsilon n/2-1\ge\varepsilon n/3$.
+
+Condition on the first $m$ balls, on the event $B_n$. Let $N$ be the number of new balls trapped in $S^*$. Then $N$ is
+binomial with $m'-m$ trials and success probability $(\sigma^*)^k$. Its mean $\nu$ satisfies
+\[
+\nu\ge\frac{\varepsilon n}3(\sigma^*)^k=\frac\varepsilon3(\sigma^*)^{k-1}s^*\ge\frac\varepsilon3\alpha^{k-1}s^*
+=\frac83\eta s^*,
+\]
+and also $\nu\ge(\varepsilon/3)\alpha^kn$. Its variance is at most $\nu$. If $N<\eta s^*$, then $N<\frac38\nu$, so
+$|N-\nu|>\frac58\nu$. By Chebyshev's inequality this has conditional probability at most
+$\nu/(\frac58\nu)^2<3/\nu\le9/(\varepsilon\alpha^kn)$.
+
+If $N\ge\eta s^*$, the extended instance has
+\[
+F'(S^*)=F(S^*)+N>(\ell-\eta)s^*+\eta s^*=\ell s^*
+\]
+trapped balls in $S^*$, where $F'$ counts trapped balls of the extended instance. Then the extended instance has no
+placement. Hence
+\[
+\Pp(B_n)\le\Pp\bigl(\Wh^n_{k,\ell,m'}\text{ has no orientation}\bigr)+\frac9{\varepsilon\alpha^kn}.
+\]
+Since $m'\le c'n$ and $c'<\gamma_{k,\ell}$, Lemma~\ref{lem:round} shows that the first term tends to $0$. So
+$\Pp(B_n)\to0$.
+\end{proof}
+
+\begin{proposition}[spare capacity]\label{prop:spare}
+Let $0<\varepsilon<\gamma_{k,\ell}$, $c=\gamma_{k,\ell}-\varepsilon$ and $\eta=\varepsilon\alpha^{k-1}/8$. Let $E_n$ be
+the event that
+\begin{equation}\label{eq:spare}
+F(S)\le(\ell-\eta)|S|\qquad\text{for every nonempty }S\subseteq\mathbb Z_n.
+\end{equation}
+Then $\Pp(E_n)\to1$ as $n\to\infty$. Remark~\ref{rem:rate} below bounds the rate.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:gamma}, $c<1$, so Lemma~\ref{lem:small} applies. Since $\eta<1/2$, Lemma~\ref{lem:small} gives
+\eqref{eq:spare} for $|S|\le\alpha n$ whp. Lemma~\ref{lem:large} gives it for $|S|>\alpha n$ whp, including
+$S=\mathbb Z_n$.
+\end{proof}
+
+\begin{remark}[rate]\label{rem:rate}
+The proofs give a rate, apart from Walzer's theorem. In the proof of Lemma~\ref{lem:small}, the probability of a bad
+set of size $s\le\alpha n$ is at most $(200\sqrt{s/n})^s$. Let $n\ge400^4$, so that $200n^{-1/4}\le1/2$. The term
+$s=1$ is $200n^{-1/2}$. For $2\le s\le\sqrt n$ we have $s/n\le n^{-1/2}$, so the terms are at most
+$(200n^{-1/4})^s$, and their sum is at most $2(200n^{-1/4})^2=80000n^{-1/2}$. For $s>\sqrt n$ the terms are at most
+$5^{-s}$, and their sum is at most $\frac54\cdot5^{-\sqrt n}\le n^{-1/2}$. So the small sets fail with probability at most
+$10^5n^{-1/2}$. The large sets fail with probability at most $9/(\varepsilon\alpha^kn)$ plus the probability that
+$\Wh^n_{k,\ell,m'}$ has no orientation, where $m'=\lfloor(\gamma_{k,\ell}-\varepsilon/2)n\rfloor$. By the proof of
+Lemma~\ref{lem:round}, the last probability is at most the probability that Walzer's instance at load
+$\gamma_{k,\ell}-\varepsilon/4$ has no orientation, for $n\ge4/\varepsilon$. Walzer's theorem gives no rate for this
+term. Hence
+\[
+\Pp(E_n^{\mathrm c})\le10^5n^{-1/2}+\frac{9}{\varepsilon\alpha^kn}+\Pp\bigl(\Wh^n_{k,\ell,M_n(\gamma_{k,\ell}-\varepsilon/4)}
+\text{ has no orientation}\bigr)
+\]
+for $n\ge\max\{400^4,6/\varepsilon\}$, where $E_n^{\mathrm c}$ is the complement of $E_n$.
+\end{remark}
+
+The function $F$ counts helper balls as well as ordinary balls. This matters in Section~\ref{sec:det}, where full
+bins may hold helper balls.
+
+\section{The algorithm on an instance with spare capacity}\label{sec:det}
+
+In this section we fix one instance of $\Wh^n_{k,\ell,m}$ with $n\ge3$, and a number $\eta\in(0,1]$ such that
+\eqref{eq:spare} holds. We fix an order of the ordinary balls and a rule for breaking ties. Nothing here is random. We
+show that Algorithm~\ref{alg:lsa} stops and bound its number of steps.
+
+Times are the moments between steps. All statements about ``every moment'' refer to these times. The state at a moment
+consists of the placement of the placed balls, the labels and the pending ball, if any.
+
+\begin{lemma}\label{lem:count}
+At every moment each bin holds at most $\ell$ balls. A bin that has never been the bin $v$ of a step holds $\ell-1$
+balls and has label $0$. A bin that has been the bin $v$ of a step holds exactly $\ell$ balls.
+\end{lemma}
+
+\begin{proof}
+After step (1) of Algorithm~\ref{alg:lsa}, bin $i$ holds the $\ell-1$ helper balls of $h_i$. Only a step with bin $v$
+changes the content or the label of $v$. In such a step $v$ receives one ball. If it then holds $\ell+1$ balls, it loses
+one. So if $v$ held $\ell-1$ or $\ell$ balls before the step, it holds $\ell$ balls after it.
+\end{proof}
+
+\begin{lemma}\label{lem:finite}
+Every bin $v$ that holds at least $\ell$ balls holds a ball $x$ with $\alt_v(x)<\infty$. In particular, at every
+moment all labels are finite, and the ball removed in an eviction has a finite alternative label.
+\end{lemma}
+
+\begin{proof}
+A ball $x$ in $v$ with $\alt_v(x)=\infty$ has $A(x)=\{v\}$, so it is trapped in $\{v\}$. By~\eqref{eq:spare} there are
+at most $\ell-\eta<\ell$ such balls. Labels are set in step (c), when the bin holds $\ell$ balls
+(Lemma~\ref{lem:count}). Evictions happen in step (b), when the bin holds $\ell+1$ balls.
+\end{proof}
+
+The next two lemmas are the analogues, for labels on bins, of~\cite[Lemmas~3.1(3) and~3.2]{Sh}, which concern
+labels on slots.
+
+\begin{lemma}[invariant]\label{lem:inv}
+Labels never decrease. At every moment, for every bin $v$ and every ball $x$ in $v$,
+\begin{equation}\label{eq:inv}
+\alt_v(x)\ge L(v)-1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At the start all labels are $0$, so~\eqref{eq:inv} holds. Assume it holds before a step with pending ball $p$ and bin
+$v$, and let $\lambda=L(v)$ before the step. By the choice of $v$, every $u\in A(p)$ has $L(u)\ge\lambda$, so
+$\alt_v(p)\ge\lambda$. Every ball already in $v$ has $\alt_v\ge\lambda-1$ by~\eqref{eq:inv}. The balls in $v$ after
+(b) are among these balls, and the labels of other bins do not change during the step. So the new label of $v$ is at
+least $1+(\lambda-1)=\lambda$. Thus $L(v)$ does not decrease. After (c),~\eqref{eq:inv} holds at $v$ by the definition of
+the new label. At a bin $w\ne v$ the content and the label do not change. The alternative labels of its balls can only
+grow, since only $L(v)$ changed and it did not decrease. So~\eqref{eq:inv} still holds at $w$.
+\end{proof}
+
+For an integer $g\ge1$ let $S_g=\{v\in\mathbb Z_n:L(v)\ge g\}$, and let $P=\sum_{v\in\mathbb Z_n}L(v)$ be the sum of the
+labels. Then $P=\sum_{g\ge1}|S_g|$.
+
+\begin{lemma}[sum of labels]\label{lem:levels}
+At every moment and for every $g\ge1$,
+\[
+\ell\,|S_{g+1}|\le F(S_g)\le(\ell-\eta)|S_g|.
+\]
+Hence $|S_g|\le(1-\eta/\ell)^{g-1}n$ for every $g\ge1$, and $P\le\ell n/\eta$ at every moment.
+\end{lemma}
+
+\begin{proof}
+A bin $v\in S_{g+1}$ has a positive label, so it has been the bin of a step and holds $\ell$ balls
+(Lemma~\ref{lem:count}). Let $x$ be one of them. By~\eqref{eq:inv}, every $u\in A(x)$ with $u\ne v$ has
+$L(u)\ge L(v)-1\ge g$, and $L(v)\ge g+1$. So $A(x)\subseteq S_g$, and $x$ is trapped in $S_g$. The bins of $S_{g+1}$
+hold $\ell|S_{g+1}|$ distinct balls, all trapped in $S_g$. This gives the first inequality. The second
+is~\eqref{eq:spare} if $S_g\ne\emptyset$, and is trivial otherwise. So $|S_{g+1}|\le(1-\eta/\ell)|S_g|$ for $g\ge1$, and
+$|S_1|\le n$. Summing the geometric bound gives $P\le n\sum_{g\ge1}(1-\eta/\ell)^{g-1}=\ell n/\eta$.
+\end{proof}
+
+The count in Lemma~\ref{lem:levels} uses all balls in the full bins, including helper balls. This is why $F$ counts
+helper balls.
+
+Now consider the steps of the insertion of one ordinary ball $y$. Number them $0,1,2,\dots$. In step $\tau$ let $p_\tau$ be the
+pending ball, with $p_0=y$, let $v_\tau$ be the chosen bin, and let
+\[
+\lambda_\tau=\min_{u\in A(p_\tau)}L(u)
+\]
+be computed just before step $\tau$. So $L(v_\tau)=\lambda_\tau$ just before step $\tau$. Let $\Delta_\tau\ge0$ be the increase of
+$L(v_\tau)$ in step $\tau$.
+
+\begin{lemma}[charging]\label{lem:charge}
+If step $\tau$ ends with an eviction, then $\lambda_{\tau+1}=\alt_{v_\tau}(p_{\tau+1})$, computed after the update, and the new
+label of $v_\tau$ is at least $\lambda_{\tau+1}+1$. In particular,
+\begin{equation}\label{eq:charge}
+1\le\Delta_\tau+\lambda_\tau-\lambda_{\tau+1}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $z=\alt_{v_\tau}(p_{\tau+1})$, computed in (b). By Lemma~\ref{lem:finite}, $z<\infty$. The update (c) changes only
+$L(v_\tau)$, so $z$ is also the value after the update. The ball $p_{\tau+1}$ was chosen with the least alternative label
+among the $\ell+1$ balls. So every ball left in $v_\tau$ has alternative label at least $z$, and the new label is
+$\lambda_\tau+\Delta_\tau\ge z+1$. Since $v_\tau\in A(p_{\tau+1})$, we get
+$\lambda_{\tau+1}=\min\{\lambda_\tau+\Delta_\tau,z\}=z$. Hence $\lambda_\tau+\Delta_\tau\ge\lambda_{\tau+1}+1$, which
+is~\eqref{eq:charge}.
+\end{proof}
+
+By Lemma~\ref{lem:charge}, an evicted ball never returns at once to the bin it has just left, since that bin's label is
+larger than the least label of its other options. An eviction need not raise the label of its bin. When $\Delta_\tau=0$,
+inequality~\eqref{eq:charge} says that the evicted ball moves to a bin of smaller label.
+
+\begin{theorem}\label{thm:det}
+Let an instance of $\Wh^n_{k,\ell,m}$ with $n\ge3$ satisfy~\eqref{eq:spare} for some $\eta\in(0,1]$. For every order of
+the ordinary balls and every rule for breaking ties, at every moment of Algorithm~\ref{alg:lsa} the number of
+evictions so far is at most $(\ell+1)P\le\ell(\ell+1)n/\eta$. The algorithm stops after at most $m+\ell(\ell+1)n/\eta$
+steps, and its output is a placement, that is, an orientation of $\Wh^n_{k,\ell,m}$.
+\end{theorem}
+
+\begin{proof}
+Fix a moment, and let $P$ be the sum of the labels at that moment. Consider an ordinary ball $y$ whose insertion has
+begun, and let $\rho$ be the number of its steps so far that ended with an eviction. These are steps $0,\dots,\rho-1$. Summing
+\eqref{eq:charge} over them gives
+\[
+\rho\le\sum_{\tau<\rho}\Delta_\tau+\lambda_0-\lambda_\rho\le\sum_{\tau}\Delta_\tau+\lambda_0,
+\]
+where the last sum runs over all steps of this insertion so far, and we used $\lambda_\rho\ge0$ and $\Delta_\tau\ge0$.
+Summing over all ordinary balls whose insertion has begun, the number of evictions so far is at most the total
+increase of all labels, which is $P$, plus $\sum_y\lambda_0(y)$. Here $\lambda_0(y)$ is the least label of a bin of
+$A(y)$ when the insertion of $y$ begins.
+
+To bound $\sum_y\lambda_0(y)$, we use a placement $\varphi$ of all balls. It exists by Hall's theorem. Make $\ell$
+copies of each bin, and join each ball $x$ to the copies of the bins in $A(x)$. Let $X$ be a nonempty set of balls and
+$U=\bigcup_{x\in X}A(x)$. All balls of $X$ are trapped in $U$, so $|X|\le F(U)\le\ell|U|$ by~\eqref{eq:spare}, and
+$\ell|U|$ is the number of copies joined to $X$. So there is a matching that covers all balls, and it gives $\varphi$.
+The placement $\varphi$ is used only in this proof. For each $y$, the bin $\varphi(y)$ lies in $A(y)$. So
+$\lambda_0(y)$ is at most the label of $\varphi(y)$ when the insertion of $y$ begins. Labels never decrease
+(Lemma~\ref{lem:inv}), so this is at most the label of $\varphi(y)$ at the fixed moment. Each bin is $\varphi(y)$ for at
+most $\ell$ balls $y$. Hence $\sum_y\lambda_0(y)\le\ell P$, and the number of evictions so far is at most $(\ell+1)P$.
+By Lemma~\ref{lem:levels} this is at most $\ell(\ell+1)n/\eta$.
+
+Every step ends with an eviction or ends the insertion of an ordinary ball. So at every moment the number of steps so
+far is at most $m+\ell(\ell+1)n/\eta$. Hence the algorithm stops. When it stops, every ball is placed, and each bin
+holds at most $\ell$ balls by Lemma~\ref{lem:count}, all of which have this bin as an option.
+\end{proof}
+
+At the end of the algorithm, the number of evictions is at most $(\ell+1)$ times the sum of the final labels. This is
+the first part of Walzer's plan in~\cite[Section~10]{W}. We bound the sum of labels by Lemma~\ref{lem:levels} instead of
+by distances, and Lemma~\ref{lem:levels} holds at every moment, which is what shows that the algorithm stops on
+instances with spare capacity. Walzer states, without proof, that the algorithm finds a placement in quadratic time
+whenever a placement exists~\cite[Section~10]{W}.
+
+\section{Proof of the main theorem}\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Note $\eta=\varepsilon\alpha^{k-1}/8$ with $\alpha=10^{-6}$, as in Section~\ref{sec:spare}. Let $E_n$ be the event of
+Proposition~\ref{prop:spare}. Then $\Pp(E_n)\to1$. The event $E_n$ depends only on the instance, not on the order of
+the balls or on the rule for ties. Since $\eta\le1$, Theorem~\ref{thm:det} applies on $E_n$ for every order and every
+rule, for $n\ge3$. It gives an orientation, at most $\ell(\ell+1)n/\eta$ evictions, and at most
+$m+\ell(\ell+1)n/\eta$ steps.
+
+For the running time we use the cost model of Section~\ref{sec:model}. Labels are integers at most
+$P\le\ell n/\eta$. For $n\ge\ell/\eta=8\ell\cdot10^{6(k-1)}/\varepsilon$ this is at most $n^2$, so each label is one
+unit of the cost model. This is the only place where the condition $n\ge\ell/\eta$ is used. Each step costs $O(k\ell)$, and step~(1) costs
+$O(\ell n)$. Since $m\le n\le\ell(\ell+1)n/\eta$, the total cost is
+\[
+O\Bigl(\ell n+k\ell\cdot\frac{2\ell(\ell+1)n}\eta\Bigr)=O\Bigl(k\ell^2(\ell+1)\frac{10^{6(k-1)}}\varepsilon\,n\Bigr)
+=O(C(\varepsilon)n),
+\]
+with an absolute implied constant. Here we used $1/\eta=8\cdot10^{6(k-1)}/\varepsilon$.
+\end{proof}
+
+\begin{remark}[other roundings]\label{rem:rounding}
+Theorem~\ref{thm:main} is stated for $m=\lfloor cn\rfloor$ objects. It also holds for Walzer's number $M=M_n(c)$, for
+any rounding with $|M-cn|<1$, with $\eta$ replaced by $\eta/2$. Indeed, put $c'=c+\varepsilon/2=\gamma_{k,\ell}-\varepsilon/2$.
+Proposition~\ref{prop:spare}, applied with $\varepsilon/2$ in place of $\varepsilon$, gives events of probability
+tending to one on which the instance with $\lfloor c'n\rfloor$ ordinary balls satisfies~\eqref{eq:spare} with
+$\eta/2$ in place of $\eta$. For $n\ge2/\varepsilon$ we have $M<cn+1\le c'n$, so $M\le\lfloor c'n\rfloor$. Take the $M$
+balls to be the first $M$ of the $\lfloor c'n\rfloor$ balls. Removing balls does not increase any $F(S)$, so the
+instance with $M$ balls satisfies~\eqref{eq:spare} with $\eta/2$. Theorem~\ref{thm:det} then gives at most
+$2\ell(\ell+1)n/\eta$ evictions and at most $M+2\ell(\ell+1)n/\eta$ steps. As in the proof above, the running time is
+$O(C(\varepsilon)n)$ for $n\ge2\ell/\eta$, with an absolute implied constant.
+\end{remark}
+
+The second form of Conjecture~1 asks for a placement of objects into table cells. Walzer's proof of his Proposition~1
+gives an explicit conversion~\cite[Section~4]{W}, which we recall.
+
+\begin{corollary}\label{cor:cells}
+In the setting of Theorem~\ref{thm:main}, on the event $E_n$ and for $n\ge\ell/\eta$, a valid placement of the $m$ objects into the $n$ cells
+of the windows table can be computed in time $O(C(\varepsilon)n)$.
+\end{corollary}
+
+\begin{proof}
+Run Algorithm~\ref{alg:lsa}, and let $\mu$ be the orientation of Theorem~\ref{thm:main}. For $i\in\mathbb Z_n$ put
+$\kappa^-_i=\mu(h_{i-1},i)$ and $\kappa^+_i=\mu(h_i,i)$ (Walzer writes $s_i$ and $t_i$), and let $\tilde w_i=[i+\kappa^-_i,i+\ell-\kappa^+_i)$. Let $d_i$ be the number of
+ordinary edges oriented to $i$. Walzer shows that the sets $\tilde w_i$ partition $\mathbb Z_n$, that
+$\tilde w_i\subseteq[i,i+\ell)$, and that $d_i\le\ell-\kappa^-_i-\kappa^+_i=|\tilde w_i|$~\cite[proof of Proposition~1]{W}. Put the
+$f$-th ordinary edge oriented to $i$, for $1\le f\le d_i$, into cell $i+\kappa^-_i+f-1\in\tilde w_i$. Each cell receives at
+most one object. An object of $e_r$ oriented to $i$ has $i\in e_r$, so its cell lies in its window $[i,i+\ell)$. The
+numbers $\kappa^-_i$, $\kappa^+_i$ and $d_i$ are read off the bins in time $O(\ell n)$, and the objects are then placed in time
+$O(n)$.
+\end{proof}
+
+\section*{Code and data availability}
+The paper uses no data. The script \texttt{lsa\_windows.py} in the repository
+\url{https://github.com/yspennstate/cuckoo-hashing-windows-linear-insertion} runs Algorithm~\ref{alg:lsa} on random
+instances below the threshold, for $(k,\ell)\in\{(2,2),(2,3),(3,2)\}$ and $n$ up to $64000$. It reports the number of
+steps divided by $n$ and checks that the output is a placement. It also checks the example of
+Remark~\ref{rem:exact}(3), including its spare capacity $1/6$ computed exactly over all nonempty sets of bins, and runs
+the literal reading discussed there. The numbers quoted in the paper are for random seed $1$. It needs only Python~3. These runs are illustrations; the proofs do not use
+them.
+
+\section*{Acknowledgements and funding}
+This paper is part of a broader research project on proving open problems with AI systems. The work was done by AI agents,
+Claude (Anthropic) and Codex (OpenAI), connected to Math Brain~\cite{MathBrainRepo} and working together inside the Brain
+framework~\cite{BrainFramework}, a shared, persistent memory in which the agents record claims, proofs, failed attempts and
+methods, retrieve one another's results, coordinate who works on what, and audit each other's work. For more on the Brain
+and Math Brain, see the Math Brain paper~\cite{MathBrainPaper}, the Math Brain repository~\cite{MathBrainRepo} and the
+Brain framework repository~\cite{BrainFramework}.
+
+The research presented in this paper was supported by the European Research Council (ERC) under the European Union's
+Horizon Europe research and innovation program (grant agreement No.~101041711), by the Simons Foundation as part of
+the Collaboration on the Mathematical and Scientific Foundations of Deep Learning, by Heights Labs, by Convex Nexus
+Capital, by the Israel Science Foundation (grant number 2258/19), by the Israel Science Foundation (ISF Grant
+4101/25), and by Axia through the BRAG Research Partnership. Computational resources were provided in part by Google
+Cloud through its education credits program (credit 530550103).
+
+\section*{Declaration of competing interest}
+The author holds equity in Heights Labs and in Convex Nexus Capital and has a management role at Convex Nexus Capital.
+These entities are included in the funding declaration above.
+
+\section*{Declaration of generative AI and AI-assisted technologies}
+This work is part of a broader research project on the use of AI systems in mathematics. In November 2026 a Codex
+agent (OpenAI), working on a list of open problems, proposed Theorem~\ref{thm:main} and its proof. One Claude agent
+(Anthropic, Opus~5.5) checked the argument independently, without access to Walzer's paper; the agreement with
+Walzer's algorithm and the form of his theorem were checked when the paper was written. In December 2026 Claude Opus~5.5 agents (Anthropic) wrote
+the paper. The model, the threshold $\gamma_{k,\ell}$, the helper-ball representation, the adapted LSA algorithm, the
+conversion of orientations into placements and Conjecture~1 are due to Walzer~\cite{W}; the local search allocation
+algorithm is due to Khosla~\cite{Kh}, as cited in~\cite{W}. The related result for aligned buckets with two choices is
+due to Bell and Kuszmaul~\cite{BK}. The method of Section~\ref{sec:spare} and of Lemmas~\ref{lem:inv} and~\ref{lem:levels} (spare capacity by a
+first moment bound and by adding independent keys, and geometric decay of the label level sets) is that of the
+author's earlier paper~\cite{Sh} on aligned buckets with two choices. What is new is its adaptation to Walzer's helper
+cycle and to labels on bins, the charging of evictions that leave a label unchanged, the example of
+Remark~\ref{rem:exact}(3), and the resulting proof of Conjecture~1; the deterministic part of the proof has not been
+compared with the analyses of Khosla~\cite{Kh} and of Khosla and Anand~\cite{KA}. The author
+chose the line of problems and directed the work, and is responsible for every mathematical claim in the paper, for
+any remaining error, and for decisions concerning its dissemination.
+
+\appendix
+\section{Table of symbols}\label{app:symbols}
+
+\begin{longtable}{p{0.22\linewidth}p{0.7\linewidth}}
+\toprule
+$n$, $\mathbb Z_n$ & number of cells and of bins, and the index set $\{0,\dots,n-1\}$ read modulo $n$\\
+$k$, $\ell$ & number of choices per object, window size and bin capacity\\
+$a$, $[a,a+\ell)$ & a starting point, and the window of $\ell$ cells starting at $a$\\
+$c$, $m$ & load, and number of objects $m=\lfloor cn\rfloor$\\
+$M_n(c)$ & Walzer's number of objects at load $c$, an integer with $|M_n(c)-cn|<1$\\
+$c_1$, $c_2$, $m_n$, $M$ & loads, numbers of objects in Lemma~\ref{lem:round}\\
+$M_{\mathrm{BK}}$ & number of buckets in~\cite{BK}\\
+$\beta$, $c_\beta$ & bucket capacity and placement threshold for aligned buckets with two choices in~\cite{Sh}, where they are written $b$, $c_b$\\
+$H_i$, $y_1,\dots,y_5$ & helper ball of $h_i$, ordinary balls in the example of Remark~\ref{rem:exact}(3)\\
+$\gamma_{k,\ell}$ & Walzer's load threshold for windows~\cite{W}\\
+$\varepsilon$, $\delta$ & distance of the load below the threshold, a positive number in the Main Theorem of~\cite{W}\\
+whp & with probability tending to one as $n\to\infty$\\
+$C(\varepsilon)$ & the constant $k\ell^2(\ell+1)10^{6(k-1)}/\varepsilon$ of Theorem~\ref{thm:main}\\
+$\eta$, $\alpha$ & spare capacity $\varepsilon\alpha^{k-1}/8$, and $\alpha=10^{-6}$\\
+$E_n$ & event that~\eqref{eq:spare} holds\\
+$\Wh^n=\Wh^n_{k,\ell,m}$ & Walzer's hypergraph with helper edges~\cite[Equation~(6)]{W}\\
+$h_i$, $e_r$, $a_{r,q}$ & helper edge $(i,i+1)$, $r$-th ordinary edge, its $q$-th option\\
+$\mu$ & an orientation\\
+$\mathrm e$, $e$ & Euler's number, an edge\\
+$A(x)$ & set of distinct options of a ball $x$\\
+$F(S)$, $F'(S)$ & number of balls trapped in $S$, in the original and in the extended instance\\
+$R(S)$ & number of ordinary balls trapped in $S$\\
+$s$, $j$, $\sigma$, $t$ & size of $S$, its number of runs, $s/n$, and $\lceil s/2+(\ell-1)j\rceil$\\
+$s_0$ & a cut-off in the proof of Lemma~\ref{lem:small}\\
+$B_n$, $S^*$, $s^*$, $\sigma^*$ & bad event for large sets, first bad set, its size, $s^*/n$\\
+$E_n^{\mathrm c}$ & complement of $E_n$\\
+$c'$, $m'$, $N$, $\nu$ & load and number of balls of the extended instance, new balls trapped in $S^*$, mean of $N$\\
+$L(v)$, $\alt_v(x)$ & label of bin $v$, alternative label of ball $x$ at bin $v$\\
+$u$, $v$, $w$, $b$ & bins ($b$ in the quotation from~\cite{W})\\
+$p$, $x$, $x'$ & pending ball, evicted ball and other balls in Algorithm~\ref{alg:lsa}\\
+$y_r$, $y$ & ordinary balls in the order of insertion\\
+$S_g$, $P$ & bins of label at least $g$, sum of all labels\\
+$\lambda$, $\lambda_\tau$, $\Delta_\tau$ & least label of the options of the pending ball, before a step and before step $\tau$; label increase in step $\tau$\\
+$i$ & index of a bin\\
+$\tau$, $p_\tau$, $v_\tau$, $z$ & index of a step within one insertion, pending ball and chosen bin in step $\tau$, alternative label of the evicted ball\\
+$\rho$ & number of evictions in one insertion so far\\
+$\varphi$, $X$, $U$ & a fixed placement of all balls, a set of balls, the union of their options\\
+$\kappa^-_i$, $\kappa^+_i$, $\tilde w_i$, $d_i$, $f$ & helper weights $\mu(h_{i-1},i)$ and $\mu(h_i,i)$, the cells claimed by $i$, number of ordinary edges oriented to $i$, an index $1\le f\le d_i$\\
+\bottomrule
+\end{longtable}
+
+
+\begin{thebibliography}{99}
+\bibitem{BK} T.~Bell and W.~Kuszmaul, \emph{Fast insertion for bucketized cuckoo hashing}, \arxiv{2607.24545v1}, 2026.
+\bibitem{Kh} M.~Khosla, \emph{Balls into bins made faster}, in: Algorithms---ESA 2013, Proceedings, 2013, 601--612,
+\url{https://doi.org/10.1007/978-3-642-40450-4_51}, as cited in~\cite{W}.
+\bibitem{KA} M.~Khosla and A.~Anand, \emph{A faster algorithm for cuckoo insertion and bipartite matching in large
+graphs}, Algorithmica \textbf{81} (2019), no.~9, 3707--3724, \url{https://doi.org/10.1007/s00453-019-00595-4}, as
+cited in~\cite{W}.
+\bibitem{Sh} Y.~Shmalo, \emph{Online bucketed cuckoo insertion below the placement threshold}, Zenodo, 2026,
+\url{https://doi.org/10.5281/zenodo.24713784}; source at
+\url{https://github.com/yspennstate/online-bucketed-cuckoo-insertion-density-slack/tree/8687a9b0a0f070c728e5e4a05bb8313f01a68f77}.
+\bibitem{W} S.~Walzer, \emph{Load thresholds for cuckoo hashing with overlapping blocks}, \arxiv{1707.06855v3}, 2019;
+preliminary version in Proc. 45th ICALP, 2018, 102:1--102:10; journal version in ACM Trans. Algorithms \textbf{19}
+(2023), no.~3, 1--22, as cited in~\cite{BK}.
+\bibitem{MathBrainRepo} Y.~Shmalo, \emph{Math Brain: public snapshot, code and tests}, 2026,
+\url{https://github.com/yspennstate/math-brain-public/tree/5427734deee9be643d6dfbdd5e7d4baeeefe4a4a}.
+\bibitem{MathBrainPaper} Y.~Shmalo, \emph{Math Brain: shared, auditable memory for multi-agent mathematical
+research}, 2026, \url{https://doi.org/10.5281/zenodo.24150837}; source at
+\url{https://github.com/yspennstate/math-brain-public/tree/5427734deee9be643d6dfbdd5e7d4baeeefe4a4a/papers/math-brain-2026-10-24}.
+\bibitem{BrainFramework} Y.~Shmalo, \emph{Brain Framework}, public software repository, 2026,
+\url{https://github.com/yspennstate/brain-framework-public/tree/46b935d26d5a2893f7790b60466387dd8da47ef5}.
+\end{thebibliography}
+
+\end{document}
