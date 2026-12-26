@@ -15,7 +15,7 @@ choices to Walzer's helper cycle and bin labels, and adds a charging step for ev
 
 ## Files
 
-- `main.tex`, `main.pdf`: the paper.
+- `main.tex`, [`main.pdf`](main.pdf): the paper.
 - `code/lsa_windows.py`: a pure Python script that runs the algorithm on random instances below the threshold,
   runs the example of Remark 2.3, and runs the literal reading of the update rule; `code/lsa_windows_output.txt`
   is its output for seed 1 (`python3 lsa_windows.py 1`). The last column of the table is wall-clock seconds and
